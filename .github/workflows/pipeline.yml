@@ -1,0 +1,30 @@
+name: Deploy Coffeeshop Website
+
+on:
+  push:
+    branches: ["main"]  # Main branch-ə kod atıldıqda işə düşür
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Bütün faylları (index.html, style.css, script.js) yükləyir
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
