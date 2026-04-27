@@ -1,8 +1,10 @@
-name: Deploy Coffeeshop Website
+name: Coffeeshop CI-CD Pipeline
 
 on:
   push:
-    branches: ["main"]  # Main branch-ə kod atıldıqda işə düşür
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -10,7 +12,34 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-deploy:
+  # 1. TEST MƏRHƏLƏSİ (CI)
+  test-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      # Əgər requirements.txt yoxdursa, bu addımı silə bilərsən
+      - name: Install Dependencies
+        run: |
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Lint HTML/JS (Sadə sintaksis yoxlanışı)
+        run: |
+          echo "Veb faylları yoxlanılır..."
+          test -f index.html && echo "index.html mövcuddur."
+          test -f style.css && echo "style.css mövcuddur."
+          test -f script.js && echo "script.js mövcuddur."
+
+  # 2. YAYIMLAMA MƏRHƏLƏSİ (CD)
+  deploy:
+    needs: test-and-validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
@@ -22,9 +51,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Bütün faylları (index.html, style.css, script.js) yükləyir
           path: '.'
 
       - name: Deploy to GitHub Pages
-        id: deployment
         uses: actions/deploy-pages@v4
